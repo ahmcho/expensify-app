@@ -1,9 +1,0 @@
-{
-    "setupFilesAfterEnv": [
-        "raf/polyfill",
-        "<rootDir>/src/tests/setupTests.js"
-    ],
-    "snapshotSerilazers": [
-        "enzyme-to-json/serializer"
-    ]
-}
