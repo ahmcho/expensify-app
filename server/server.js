@@ -4,6 +4,8 @@ import express from 'express';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { User, Expense } from './models.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -16,7 +18,20 @@ if (!jwtSecret) {
 }
 
 const app = express();
+// nginx is the only proxy in front of the app; trust its X-Forwarded-For so rate limits apply per visitor
+app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json());
+
+// Limit guessing of passwords and bulk account creation
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many attempts, please try again later' }
+});
+app.use('/api/auth', authLimiter);
 
 const issueToken = (user) => jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: '7d' });
 
